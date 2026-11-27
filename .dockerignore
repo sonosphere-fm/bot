@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+**/*.db*
+.git
+**/.git
+.runtime
+sonosbot
+sono-bot
+src

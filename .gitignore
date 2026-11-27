@@ -1,0 +1,7 @@
+.env
+/sono-bot
+/sono-bot.exe
+*.db
+*.db-shm
+*.db-wal
+*.db-journal

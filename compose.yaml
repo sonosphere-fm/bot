@@ -1,0 +1,12 @@
+services:
+  sono-bot:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_PATH: /data/sono-bot.db
+    volumes:
+      - sono-bot-data:/data
+
+volumes:
+  sono-bot-data:
