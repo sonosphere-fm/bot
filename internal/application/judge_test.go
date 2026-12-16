@@ -50,7 +50,7 @@ func TestJudgeProviderRequest(t *testing.T) {
 			t.Error(err)
 			return
 		}
-		if request.Model != "test-model" || request.MaxTokens != 400 || request.Stream || len(request.Messages) != 2 {
+		if request.Model != "test-model" || request.MaxTokens != judgeMaxTokens || request.Stream || len(request.Messages) != 2 {
 			t.Errorf("invalid request: %+v", request)
 			return
 		}

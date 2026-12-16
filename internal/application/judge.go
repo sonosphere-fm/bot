@@ -19,8 +19,10 @@ import (
 const (
 	judgeDailyLimit = 5
 	judgeCooldown   = time.Minute
-	judgeTimeout    = 20 * time.Second
-	judgeBodyLimit  = 64 << 10
+	judgeTimeout    = 30 * time.Second
+	// Reasoning models spend most of this before writing the answer.
+	judgeMaxTokens = 4000
+	judgeBodyLimit = 64 << 10
 )
 
 type judgeConfig struct{ URL, Key, Model string }
@@ -198,7 +200,7 @@ func requestJudge(ctx context.Context, endpoint string, config judgeConfig, opti
 		MaxTokens   int            `json:"max_tokens"`
 		Temperature float64        `json:"temperature"`
 		Stream      bool           `json:"stream"`
-	}{config.Model, []judgeMessage{{"system", prompt}, {"user", "Cached artist taste (JSON):\n" + string(taste)}}, 400, 0.7, false}
+	}{config.Model, []judgeMessage{{"system", prompt}, {"user", "Cached artist taste (JSON):\n" + string(taste)}}, judgeMaxTokens, 0.7, false}
 	body, err := json.Marshal(payload)
 	if err != nil {
 		return "", errors.New("invalid judge request")
