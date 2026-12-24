@@ -207,6 +207,18 @@ func TestFMWithOptionsTwoTracks(t *testing.T) {
 	}
 }
 
+func TestFMWithOptionsWithoutHistory(t *testing.T) {
+	app := testApp(t, func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"recenttracks":{"track":[]}}`)
+	})
+	for _, argument := range []string{"", "tracks=2"} {
+		reply := app.fmWithOptions(context.Background(), "caller", "target", argument)
+		if len(reply.embeds) != 1 || reply.embeds[0].Title != "No listening history" {
+			t.Fatalf("argument %q reply=%+v", argument, reply)
+		}
+	}
+}
+
 func TestFMRecentFailures(t *testing.T) {
 	for _, tc := range []struct {
 		status int

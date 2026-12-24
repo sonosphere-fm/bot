@@ -201,7 +201,7 @@ func (a *application) fmWithOptions(ctx context.Context, owner, username, argume
 		return apiFailure(err)
 	}
 	reply := renderFM(username, tracks, options)
-	if len(reply.embeds) > 0 {
+	if len(tracks) > 0 && len(reply.embeds) > 0 {
 		art := fmCoverURL(tracks[0], options.Cover)
 		if art != "" {
 			if color, ok := a.music.artworkColor(ctx, art); ok {
