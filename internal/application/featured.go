@@ -32,13 +32,20 @@ func (a *application) rotateFeatured(ctx context.Context) error {
 	if time.Now().Unix()-last < 3600 {
 		return nil
 	}
+	usernames, err := a.featuredCandidates(ctx)
+	if err != nil {
+		return err
+	}
 	var username, artist, album string
-	err := a.store.db.QueryRowContext(ctx, `SELECT a.username,l.artist,l.album FROM accounts a JOIN effective_listens l ON l.username=a.username
-		WHERE l.album<>'' AND EXISTS(SELECT 1 FROM preferences p WHERE p.owner=a.discord_id AND p.name='bot-active' AND CAST(p.value AS INTEGER)>?)
-		AND a.username NOT IN(SELECT username FROM featured_history ORDER BY selected_at DESC LIMIT 20)
-		AND l.album NOT IN(SELECT album FROM featured_history WHERE selected_at>?)
-		GROUP BY a.username,l.artist,l.album ORDER BY random() LIMIT 1`, time.Now().Add(-24*time.Hour).Unix(), time.Now().AddDate(0, 0, -14).Unix()).Scan(&username, &artist, &album)
-	if err == sql.ErrNoRows {
+	for _, username = range usernames {
+		err = a.store.db.QueryRowContext(ctx, `SELECT artist,album FROM effective_listens
+			WHERE username=? AND album<>'' AND album NOT IN(SELECT album FROM featured_history WHERE selected_at>?)
+			GROUP BY artist,album ORDER BY random() LIMIT 1`, username, time.Now().AddDate(0, 0, -14).Unix()).Scan(&artist, &album)
+		if err != sql.ErrNoRows {
+			break
+		}
+	}
+	if len(usernames) == 0 || err == sql.ErrNoRows {
 		return nil
 	}
 	if err != nil {
@@ -50,6 +57,27 @@ func (a *application) rotateFeatured(ctx context.Context) error {
 	}
 	_, err = a.store.db.ExecContext(ctx, "INSERT INTO featured_history(username,artist,album,cover,selected_at) VALUES(?,?,?,?,?)", username, artist, album, cover, time.Now().Unix())
 	return err
+}
+
+// featuredCandidates lists eligible listeners in random order, so that only the
+// chosen listener's history has to be read.
+func (a *application) featuredCandidates(ctx context.Context) ([]string, error) {
+	rows, err := a.store.db.QueryContext(ctx, `SELECT username FROM (SELECT DISTINCT a.username FROM accounts a
+		WHERE EXISTS(SELECT 1 FROM preferences p WHERE p.owner=a.discord_id AND p.name='bot-active' AND CAST(p.value AS INTEGER)>?)
+		AND a.username NOT IN(SELECT username FROM featured_history ORDER BY selected_at DESC LIMIT 20)) ORDER BY random()`, time.Now().Add(-24*time.Hour).Unix())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var usernames []string
+	for rows.Next() {
+		var username string
+		if err := rows.Scan(&username); err != nil {
+			return nil, err
+		}
+		usernames = append(usernames, username)
+	}
+	return usernames, rows.Err()
 }
 
 func (a *application) featuredCommand(ctx context.Context, command string) commandReply {
